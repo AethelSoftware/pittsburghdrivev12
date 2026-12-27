@@ -1,0 +1,8 @@
+CREDITS
+Roads and map data: (c) OpenStreetMap contributors, Open Database License (ODbL), openstreetmap.org/copyright
+Buildings, land and more map data: Overture Maps Foundation (overturemaps.org), ODbL; includes OpenStreetMap contributors and other sources
+Ground, road and bridge heights: U.S. Geological Survey, 3D Elevation Program (public domain)
+Bus routes and stops: Pittsburgh Regional Transit GTFS feed. This is a fan project, not made or approved by PRT.
+Surface photos and sky: Poly Haven (polyhaven.com), CC0
+Car models: SUV, pickup and Prius from the Gazebo model collection (osrf/gazebo_models), Nate Koenig and Ian Chen, CC BY 3.0 (creativecommons.org/licenses/by/3.0), simplified and recoloured
+3D engine: three.js, MIT License (see vendor/THREE-LICENSE)

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PittsburghDrive v12</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #eef2f5; }
+    canvas#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    .hidden { display: none !important; }
+    .panel { background: rgba(10, 14, 18, 0.62); border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(4px); }
+    #hud { position: fixed; left: 16px; bottom: 16px; min-width: 210px; pointer-events: none; }
+    #hud .big { font-size: 44px; font-weight: 700; line-height: 1; }
+    #hud .unit { font-size: 14px; opacity: 0.7; margin-left: 4px; }
+    #hud .gear { float: right; font-size: 30px; font-weight: 700; background: #1f7a3a; border-radius: 6px; padding: 2px 10px; margin-left: 14px; }
+    #status { margin-top: 6px; font-size: 13px; font-weight: 600; min-height: 16px; }
+    #street { margin-top: 4px; font-size: 13px; opacity: 0.85; }
+    #stats { margin-top: 2px; font-size: 12px; opacity: 0.6; white-space: pre; }
+    .red { color: #ff5a4f; } .amber { color: #ffb21c; } .green { color: #45e07a; }
+    #msg { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+    #hint { position: fixed; right: 16px; bottom: 16px; font-size: 12px; opacity: 0.75; pointer-events: none; }
+    #mousebox { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: 320px; pointer-events: none; }
+    #steer-bar { position: relative; height: 10px; background: rgba(255,255,255,0.15); border-radius: 5px; }
+    #steer-dot { position: absolute; top: -3px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; }
+    #pedal { position: fixed; right: 22px; top: 50%; width: 14px; height: 180px; margin-top: -90px; background: rgba(255,255,255,0.15); border-radius: 7px; overflow: hidden; }
+    #pedal-fill { position: absolute; left: 0; right: 0; }
+    #pedal::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #fff; }
+    #mousebox small { display: block; text-align: center; margin-top: 6px; opacity: 0.8; }
+    #intro, #help { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #intro { background: rgba(5, 8, 12, 0.72); }
+    #help { pointer-events: none; }
+    .card { max-height: 92vh; overflow-y: auto; box-sizing: border-box; max-width: 680px; padding: 26px 30px; background: rgba(14, 19, 25, 0.94); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+    .card h1 { margin: 0 0 4px; font-size: 26px; }
+    .card p { margin: 6px 0 14px; opacity: 0.85; line-height: 1.4; }
+    table { border-collapse: collapse; font-size: 14px; width: 100%; }
+    td { padding: 3px 8px 3px 0; vertical-align: top; }
+    td:first-child { white-space: nowrap; font-weight: 600; color: #ffd36a; width: 42%; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    button#start { margin-top: 18px; font-size: 18px; font-weight: 700; padding: 12px 26px; border: 0; border-radius: 10px; background: #f2b51d; color: #111; cursor: pointer; }
+    button#start:hover { background: #ffc937; }
+    button#start:disabled { background: #555; color: #bbb; cursor: wait; }
+    #load { height: 4px; background: rgba(255,255,255,0.12); border-radius: 2px; margin-top: 16px; overflow: hidden; }
+    #load-fill { height: 100%; width: 0; background: #f2b51d; transition: width 0.2s; }
+    #minimap { position: fixed; right: 16px; top: 16px; width: 220px; height: 220px; border-radius: 50%; box-shadow: 0 4px 18px rgba(0,0,0,0.5); cursor: zoom-in; }
+    #minimap-hint { position: fixed; right: 16px; top: 240px; width: 220px; text-align: center; font-size: 11px; opacity: 0.7; pointer-events: none; text-shadow: 0 1px 3px #000; }
+    #bigmap { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(5, 8, 12, 0.55); }
+    #bigmap .card { max-width: none; width: 96vw; height: 90vh; box-sizing: border-box; display: grid; grid-template-columns: 290px 1fr; gap: 14px; padding: 16px; }
+    #bm-side { display: flex; flex-direction: column; min-height: 0; }
+    #bm-side h1 { font-size: 22px; margin: 0 0 4px; }
+    #bm-side p { margin: 0 0 8px; font-size: 13px; opacity: 0.8; }
+    #bm-search { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid #3a4554; background: #10161c; color: #eef2f5; margin-bottom: 8px; }
+    #bm-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 4px; }
+    .bm-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; margin: 8px 0 2px; }
+    .bm-place { text-align: left; background: rgba(255,255,255,0.06); color: #eef2f5; border: 0; border-radius: 7px; padding: 6px 9px; cursor: pointer; font: inherit; font-size: 13px; }
+    .bm-place:hover { background: rgba(255,255,255,0.14); }
+    #bm-canvas { width: 100%; height: 100%; border-radius: 10px; background: #1d2620; cursor: crosshair; min-height: 0; }
+    #bm-info { font-size: 13px; margin: 10px 0 4px; min-height: 34px; color: #ffd36a; }
+    #bigmap .btn:disabled { opacity: 0.45; cursor: default; }
+    #routebox { position: fixed; left: 16px; top: 16px; max-width: 420px; pointer-events: none; }
+    #route-badge { display: inline-block; min-width: 34px; text-align: center; font-weight: 800; font-size: 18px; padding: 3px 8px; border-radius: 6px; margin-right: 10px; vertical-align: middle; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+    #stop-name { display: inline; font-weight: 700; font-size: 16px; vertical-align: middle; }
+    #stop-dist { font-size: 13px; opacity: 0.8; margin-top: 5px; }
+    #turn { font-size: 15px; font-weight: 700; color: #ffd36a; margin-top: 4px; min-height: 0; }
+    #turn:empty { display: none; }
+    #routemenu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5, 8, 12, 0.6); }
+    #routemenu .card { max-width: 1060px; width: 94vw; display: grid; grid-template-columns: 330px 1fr; gap: 18px; }
+    #route-list { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .route-item { display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(255,255,255,0.06); color: #eef2f5; border: 2px solid transparent; border-radius: 9px; padding: 8px 10px; cursor: pointer; font: inherit; }
+    .route-item:hover { background: rgba(255,255,255,0.12); }
+    .route-item.sel { border-color: #f2b51d; background: rgba(242,181,29,0.12); }
+    .route-item small { opacity: 0.7; }
+    .rb { display: inline-block; min-width: 40px; text-align: center; font-weight: 800; padding: 6px 4px; border-radius: 6px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+    #overview { width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: #1d2620; }
+    .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .btn { font-size: 15px; font-weight: 700; padding: 10px 18px; border: 0; border-radius: 9px; background: #2b3440; color: #eef2f5; cursor: pointer; }
+    .btn:hover { background: #3a4554; }
+    .btn.go { background: #f2b51d; color: #111; } .btn.go:hover { background: #ffc937; }
+    #route-info { font-size: 13px; opacity: 0.8; margin-top: 8px; }
+    #settings { position: fixed; right: 16px; top: 250px; width: 330px; max-height: calc(100vh - 300px); overflow-y: auto; }
+    #settings h3 { margin: 0 0 8px; font-size: 15px; }
+    .slider { display: grid; grid-template-columns: 128px 1fr 52px; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; }
+    .slider output { text-align: right; opacity: 0.85; font-variant-numeric: tabular-nums; }
+    .slider input { width: 100%; accent-color: #f2b51d; }
+    #perf { font-size: 11px; opacity: 0.7; margin-top: 8px; line-height: 1.35; }
+    #settings .btn { font-size: 12px; padding: 6px 10px; }
+  </style>
+  <!-- Tell the browser where "three" lives, so our modules can `import * as THREE from 'three'`. -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" class="panel">
+    <span class="gear" id="gear">D</span>
+    <span class="big" id="speed">0</span><span class="unit">mph</span>
+    <div id="status"></div>
+    <div id="street"></div>
+    <div id="stats"></div>
+  </div>
+  <div id="msg"></div>
+  <div id="hint">Tab: controls &nbsp;·&nbsp; P: routes &nbsp;·&nbsp; L: map &amp; spawn &nbsp;·&nbsp; T: traffic &amp; settings &nbsp;·&nbsp; C: camera</div>
+  <canvas id="minimap" width="440" height="440" title="Click (or press L) for the big map"></canvas>
+  <div id="minimap-hint">L or click: big map &amp; spawn points</div>
+  <div id="bigmap" class="hidden">
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div><b style="font-size:20px">Map</b> &nbsp; Drag to move, scroll to zoom, click a road to pick a place to start.</div>
+      <canvas id="bm-canvas" style="flex:1"></canvas>
+      <div class="btnrow" style="margin:0;align-items:center"><button class="btn go" id="bm-spawn" disabled>Start here</button><button class="btn" id="bm-flip" disabled>Turn around</button><button class="btn" id="bm-close">Close (L)</button><span id="bm-info" style="margin:0;min-height:0"></span></div>
+    </div>
+  </div>
+  <div id="routebox" class="panel hidden">
+    <span id="route-badge">75</span><div id="stop-name"></div>
+    <div id="stop-dist"></div>
+    <div id="turn"></div>
+  </div>
+
+  <div id="settings" class="panel hidden">
+    <h3>Traffic &amp; world settings</h3>
+    <div id="sliders"></div>
+    <h3 style="margin-top:10px">Driver's view</h3>
+    <div id="seat-sliders"></div>
+    <div class="btnrow" style="margin-top:6px"><button class="btn" id="reset-sliders">Defaults</button><button class="btn" id="settings-close">Close (T)</button></div>
+    <div id="perf">Speed info appears here after a second…</div>
+  </div>
+
+  <div id="routemenu" class="hidden">
+    <div class="card">
+      <div>
+        <h1 style="margin-bottom:10px">Pick a route</h1>
+        <div id="route-list"></div>
+      </div>
+      <div>
+        <canvas id="overview" width="1400" height="1050"></canvas>
+        <div id="route-info"></div>
+        <div class="btnrow">
+          <button class="btn" id="dir-btn">Direction</button>
+          <button class="btn go" id="drive-btn">Drive this route</button>
+          <button class="btn" id="free-btn">Free roam (no route)</button>
+          <button class="btn" id="close-btn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mousebox" class="hidden">
+    <div id="steer-bar"><div id="steer-dot"></div></div>
+    <small>Mouse driving on · move up = gas, down = brake · Esc to stop</small>
+  </div>
+  <div id="pedal" class="hidden"><div id="pedal-fill"></div></div>
+
+  <div id="intro">
+    <div class="card">
+      <h1>PittsburghDrive · City Bus</h1>
+      <p>Pittsburgh along its PRT bus routes, rebuilt from real map data and a laser scan of the ground.
+        You are in the driver's seat at the first stop of your route. Follow the yellow line on the corner map. Stops are optional and there is no timetable.</p>
+      <div class="cols">
+        <table>
+          <tr><td>W / ↑</td><td>Gas</td></tr>
+          <tr><td>S / ↓</td><td>Brake</td></tr>
+          <tr><td>A D / ← →</td><td>Turn the wheel</td></tr>
+          <tr><td>1 or F / 2 or N / 3 or R</td><td>Gear D / N / R</td></tr>
+          <tr><td>Space</td><td>Parking brake</td></tr>
+          <tr><td>O</td><td>Front door</td></tr>
+          <tr><td>Z / X / B</td><td>Left / right signal / hazards</td></tr>
+          <tr><td>H</td><td>Horn</td></tr>
+        </table>
+        <table>
+          <tr><td>Right mouse + drag</td><td>Look around</td></tr>
+          <tr><td>Left click</td><td>Mouse driving on (Esc = off)</td></tr>
+          <tr><td>Mouse ← →</td><td>Steering wheel (mouse driving)</td></tr>
+          <tr><td>Mouse ↑ ↓</td><td>Gas / brake (mouse driving)</td></tr>
+          <tr><td>Q / E (hold)</td><td>Glance at left / right mirror</td></tr>
+          <tr><td>Wheel / V</td><td>Zoom / reset view</td></tr>
+          <tr><td>C</td><td>Cockpit / outside camera</td></tr>
+          <tr><td>Backspace / M</td><td>Back to start / sound</td></tr>
+          <tr><td>G</td><td>Graphics: high / medium / low</td></tr>
+          <tr><td>P</td><td>Route menu</td></tr>
+          <tr><td>T</td><td>Traffic &amp; settings sliders</td></tr>
+          <tr><td>K</td><td>Zoom the corner map</td></tr>
+          <tr><td>L (or click the corner map)</td><td>Big map: start anywhere</td></tr>
+        </table>
+      </div>
+      <div id="load"><div id="load-fill"></div></div>
+      <button id="start" disabled>Loading…</button>
+      <button class="btn" id="menu-btn" style="margin-left:10px">Choose a route</button>
+    </div>
+  </div>
+
+  <div id="help" class="hidden">
+    <div class="card" style="opacity:0.92">
+      <div class="cols">
+        <table>
+          <tr><td>W / ↑</td><td>Gas</td></tr>
+          <tr><td>S / ↓</td><td>Brake</td></tr>
+          <tr><td>A D / ← →</td><td>Turn the wheel</td></tr>
+          <tr><td>1 / 2 / 3</td><td>Gear D / N / R</td></tr>
+          <tr><td>Space</td><td>Parking brake</td></tr>
+          <tr><td>O</td><td>Front door</td></tr>
+          <tr><td>Z / X / B</td><td>Signals / hazards</td></tr>
+          <tr><td>H</td><td>Horn</td></tr>
+        </table>
+        <table>
+          <tr><td>Right mouse + drag</td><td>Look around</td></tr>
+          <tr><td>Left click</td><td>Mouse driving (Esc = off)</td></tr>
+          <tr><td>Q / E (hold)</td><td>Glance left / right</td></tr>
+          <tr><td>[ and ]</td><td>Driver's seat forward / back</td></tr>
+          <tr><td>- and =</td><td>Driver's eyes down / up</td></tr>
+          <tr><td>Wheel / V</td><td>Zoom / reset view</td></tr>
+          <tr><td>C</td><td>Change camera</td></tr>
+          <tr><td>Backspace</td><td>Back to route start</td></tr>
+          <tr><td>P / T / K</td><td>Routes / settings / map zoom</td></tr>
+          <tr><td>L</td><td>Big map &amp; spawn points</td></tr>
+          <tr><td>M</td><td>Sound on / off</td></tr>
+          <tr><td>G</td><td>Graphics quality</td></tr>
+          <tr><td>Tab</td><td>Hide this</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
